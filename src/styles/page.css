@@ -1,0 +1,215 @@
+/* ===== 全セクション共通 ===== */
+.sec {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 96px 8vw;
+  overflow: hidden;
+  background: var(--washi); /* ナビの色反転（difference）が効くよう、背景を必ず塗る */
+}
+
+/* 見出しの行の途中で改行させない */
+.line { display: inline-block; white-space: nowrap; }
+
+.tiny { font-size: 12px; letter-spacing: 0.5em; font-weight: 500; }
+.num-label { color: var(--kin); }
+
+/* 金の細線 */
+.rule { width: 64px; height: 1px; background: var(--kin); margin: 26px 0; }
+
+/* 落款（朱の四角） */
+.seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  background: var(--shu);
+  color: #f7f1e2;
+  font-family: var(--mincho);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.25;
+  letter-spacing: 0.1em;
+  text-align: center;
+  border-radius: 3px;
+}
+
+/* ===== 固定ナビ：右上に小さい文字だけ ===== */
+.nav {
+  position: fixed;
+  top: 26px;
+  right: 32px;
+  z-index: 50;
+  display: flex;
+  gap: 30px;
+  mix-blend-mode: difference; /* 和紙の上では暗く、紺の上では明るく見える（ナビ全体に付ける） */
+}
+.nav a {
+  text-decoration: none;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.34em;
+  color: #e8e2d0;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.3s;
+}
+.nav a:hover { border-bottom-color: currentColor; }
+
+/* ===== 作品セクション共通 ===== */
+/* PC：縦タイトル／絵／説明 の3列。スマホ：縦タイトルと絵を横並び、説明はその下 */
+.work__layout {
+  display: grid;
+  grid-template-columns: auto minmax(0, 480px) minmax(0, 520px);
+  align-items: center;
+  gap: 5.5vw;
+  margin-top: 44px;
+}
+.work__media { width: 100%; }
+
+.vtitle {
+  writing-mode: vertical-rl;
+  font-size: clamp(38px, 6.4vw, 68px);
+  font-weight: 900;
+  letter-spacing: 0.22em;
+  line-height: 1.2;
+}
+
+.work__body { max-width: 520px; }
+.work__copy {
+  font-size: clamp(21px, 3.4vw, 30px);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.7;
+}
+.work__text { margin-top: 18px; font-size: 14.5px; letter-spacing: 0.06em; }
+
+/* 文字だけの切り替え（選択中は金の下線） */
+.switch { display: flex; flex-wrap: wrap; gap: 26px; margin-top: 30px; }
+.switch button {
+  background: none;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  padding: 2px 1px;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  cursor: pointer;
+  opacity: 0.65;
+  transition: opacity 0.3s, color 0.3s, border-color 0.3s;
+}
+.switch button:hover { opacity: 1; }
+.switch button.on { opacity: 1; color: var(--kin); border-bottom-color: var(--kin); }
+
+/* 「触ってみる」：細枠＋文字のみ */
+.try {
+  display: inline-block;
+  margin-top: 38px;
+  padding: 12px 36px;
+  border: 1px solid currentColor;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.34em;
+  text-decoration: none;
+  transition: background 0.3s, border-color 0.3s, color 0.3s;
+}
+.try:hover { background: var(--kin); border-color: var(--kin); color: #fff; }
+
+/* ===== 作品一 今日の曲 ===== */
+.kyou { background: var(--night); color: #e6dfca; }
+.town { display: block; width: 100%; }
+.town .win { fill: #232f4d; transition: fill 0.7s; }
+.town .win.lit { fill: var(--lamp); }
+
+/* ===== 作品二 記録と集計 ===== */
+.kiroku { background: var(--washi); color: var(--sumi); }
+.chart { display: block; width: 100%; }
+
+/* ===== 作り手について ===== */
+.big {
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  line-height: 1.35;
+  margin-top: 30px;
+}
+.profile .big { font-size: clamp(30px, 8.4vw, 92px); }
+.profile__cols { display: flex; flex-wrap: wrap; gap: 6vw; margin-top: 52px; }
+.profile__txt { max-width: 32em; font-size: 15px; letter-spacing: 0.05em; }
+.profile__txt p + p { margin-top: 16px; }
+
+.list { min-width: 280px; }
+.list li {
+  display: flex;
+  align-items: baseline;
+  gap: 24px;
+  padding: 18px 2px;
+  border-top: 1px solid var(--line);
+}
+.list li:last-child { border-bottom: 1px solid var(--line); }
+.list__no { font-family: var(--mincho); font-weight: 700; color: var(--kin); font-size: 17px; letter-spacing: 0.2em; }
+.list__nm { font-weight: 700; letter-spacing: 0.18em; }
+.list__note { margin-left: 1em; font-size: 12px; opacity: 0.75; letter-spacing: 0.1em; }
+
+/* ===== できること ===== */
+.dekiru .big { font-size: clamp(36px, 8vw, 84px); line-height: 1.4; }
+.dekiru__list { margin-top: 56px; max-width: 780px; }
+.dekiru__list li {
+  display: flex;
+  align-items: baseline;
+  gap: 34px;
+  padding: 26px 2px;
+  border-top: 1px solid var(--line);
+}
+.dekiru__list li:last-child { border-bottom: 1px solid var(--line); }
+.dekiru__no { font-family: var(--mincho); font-weight: 700; font-size: 24px; color: var(--kin); }
+.dekiru__t { display: block; font-size: 18px; font-weight: 700; letter-spacing: 0.14em; }
+.dekiru__d { display: block; font-size: 13px; opacity: 0.8; letter-spacing: 0.06em; }
+.dekiru__honest { margin-top: 36px; max-width: 36em; font-size: 14px; letter-spacing: 0.06em; }
+
+/* ===== ご相談 ===== */
+.soudan { background: var(--sumi); color: var(--on-dark); align-items: center; text-align: center; }
+.soudan__big {
+  font-size: clamp(72px, 18vw, 210px);
+  font-weight: 900;
+  letter-spacing: 0.22em;
+  line-height: 1.15;
+  margin-right: -0.22em;
+}
+.soudan .rule { margin: 48px auto; }
+.soudan__text { font-size: 14.5px; letter-spacing: 0.26em; }
+.coconala {
+  display: inline-block;
+  margin-top: 44px;
+  padding: 16px 52px;
+  border: 1px solid var(--kin);
+  color: var(--kin);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.4em;
+  text-decoration: none;
+  transition: background 0.3s, color 0.3s;
+}
+.coconala:hover { background: var(--kin); color: #fff; }
+/* URLが決まるまで：押せない見た目にする */
+.coconala.is-disabled { opacity: 0.45; cursor: not-allowed; }
+.coconala.is-disabled:hover { background: none; color: var(--kin); }
+.soudan__preparing { margin-top: 14px; font-size: 12px; letter-spacing: 0.3em; opacity: 0.7; }
+.soudan .seal { margin-top: 64px; }
+
+/* ===== スマホ ===== */
+/* タブレット〜スマホ：縦タイトルと絵を横並び、説明はその下 */
+@media (max-width: 900px) {
+  .work__layout { grid-template-columns: auto minmax(0, 1fr); gap: 36px 7vw; }
+  .work__body { grid-column: 1 / -1; }
+}
+
+@media (max-width: 640px) {
+  .sec { padding: 80px 7vw; }
+  .nav { top: 18px; right: 18px; gap: 18px; }
+  .nav a { font-size: 11.5px; letter-spacing: 0.22em; }
+  .vtitle { font-size: 34px; }
+  .dekiru__list li { gap: 22px; }
+  .soudan__text { letter-spacing: 0.12em; }
+}

@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+.env.*
+*.log
+.DS_Store
+# 素材の原本（ZIPや展開したPNG）はリポジトリに入れない
+Norton_Portfolio_Assets/
+*.zip
+__pycache__/

@@ -1,0 +1,51 @@
+/* ===== 色・文字のルール ===== */
+:root {
+  --washi: #f3ecdc;  /* 和紙（背景） */
+  --sumi: #16233f;   /* 墨藍（文字・濃いセクション） */
+  --kin: #b08d3e;    /* 金（細線・番号・選択中の下線） */
+  --shu: #b23a2e;    /* 朱（落款だけ） */
+  --night: #10182b;  /* 夜（今日の曲） */
+  --lamp: #e0b45c;   /* 窓の灯り・煽り文 */
+  --line: #c9bfa4;   /* 和紙の上の区切り線 */
+  --on-dark: #ece4cf;
+
+  --mincho: 'Zen Old Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  --gothic: 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+
+body {
+  background: var(--washi);
+  color: var(--sumi);
+  font-family: var(--gothic);
+  line-height: 2;
+  letter-spacing: 0.05em;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+img { display: block; max-width: 100%; height: auto; }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+ul, ol { list-style: none; }
+
+/* 日本語を文節の切れ目で改行する（対応ブラウザのみ） */
+h1, h2, h3, p, li { word-break: auto-phrase; }
+
+.mincho { font-family: var(--mincho); }
+
+:focus-visible { outline: 1px solid var(--kin); outline-offset: 4px; }
+
+/* スクロールで静かに現れる */
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity 1.1s ease, transform 1.1s ease; }
+.reveal.on { opacity: 1; transform: none; }
+
+/* 動きを減らす設定の人には、最初から全部見せる */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .reveal { opacity: 1; transform: none; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

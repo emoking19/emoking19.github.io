@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FXトレード記録</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#fff; --text:#1d2330; --muted:#6b7280; --line:#e3e6eb;
+    --win:#0f9d58; --loss:#d93025; --accent:#2f5fd0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI","Hiragino Sans","Yu Gothic UI",sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+  header{padding:16px 20px;background:var(--card);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+  h1{font-size:18px;margin:0}
+  h2{font-size:15px;margin:0 0 12px}
+  main{max-width:1200px;margin:0 auto;padding:16px;display:grid;gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px 14px}
+  label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+  input,select,textarea{font:inherit;color:var(--text);padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:#fff}
+  textarea{min-height:60px;resize:vertical}
+  .full{grid-column:1/-1}
+  .radios{display:flex;gap:12px;padding:6px 0;color:var(--text);font-size:14px}
+  .radios label{flex-direction:row;align-items:center;gap:4px;color:var(--text);font-size:14px}
+  button{font:inherit;padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:#fff;cursor:pointer}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.danger{color:var(--loss)}
+  button:hover{filter:brightness(.96)}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+  .preview{font-size:13px;color:var(--muted)}
+  .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .stat{border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+  .stat .k{font-size:12px;color:var(--muted)}
+  .stat .v{font-size:20px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums}
+  .pos{color:var(--win)} .neg{color:var(--loss)}
+  #stopBanner{display:none;background:var(--loss);color:#fff;text-align:center;padding:22px;border-radius:10px;font-size:34px;font-weight:800;letter-spacing:.1em}
+  #stopBanner small{display:block;font-size:14px;font-weight:400;letter-spacing:0;margin-top:6px}
+  #todayBox{font-size:15px}
+  #todayBox b{font-size:22px}
+  canvas{width:100%;height:260px;display:block}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  td.reason{white-space:normal;min-width:160px;max-width:280px}
+  .tablewrap{overflow-x:auto}
+  .tag{display:inline-block;padding:1px 6px;border-radius:4px;font-size:12px;background:#eef1f6}
+  .tag.ng{background:#fde8e6;color:var(--loss)}
+  .warn{margin-top:12px;padding:12px 14px;border-radius:8px;background:#fff4e5;border:2px solid #f29900;color:#8a4b00;font-weight:700;font-size:16px}
+  .hidden{display:none}
+  .empty{color:var(--muted);padding:12px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>FXトレード記録</h1>
+  <div class="actions" style="margin:0">
+    <button id="btnExport">CSVエクスポート</button>
+    <button id="btnImport">CSVインポート</button>
+    <input type="file" id="fileImport" accept=".csv,text/csv" class="hidden">
+  </div>
+</header>
+
+<main>
+  <div id="stopBanner">今日は終了<small>本日2敗しました。これ以上トレードしないでください。</small></div>
+
+  <section class="card" id="todayBox">今日の負け数：<b id="todayLoss">0</b> 敗 <span class="preview">（2敗で終了）</span></section>
+
+  <!-- 入力フォーム -->
+  <section class="card">
+    <h2 id="formTitle">トレードを記録</h2>
+    <form id="form">
+      <div class="grid">
+        <label>日時<input type="datetime-local" name="datetime" required></label>
+        <label>通貨ペア<input name="pair" list="pairs" placeholder="USD/JPY" required></label>
+        <label>売買
+          <select name="side"><option value="buy">買い</option><option value="sell">売り</option></select>
+        </label>
+        <label>通貨数<input type="number" name="units" step="any" min="0" value="100" required></label>
+        <label>エントリー価格<input type="number" name="entry" step="any" required></label>
+        <label>損切り価格<input type="number" name="sl" step="any" required></label>
+        <label>利確価格<input type="number" name="tp" step="any"></label>
+        <label>決済価格<input type="number" name="exit" step="any" placeholder="未決済なら空欄"></label>
+        <label id="rateWrap" class="hidden">円換算レート<input type="number" name="jpyRate" step="any" placeholder="例 USD/JPY=150"></label>
+        <label class="full">エントリー理由<textarea name="reason"></textarea></label>
+        <div>
+          <label>ルールを守ったか</label>
+          <div class="radios">
+            <label><input type="radio" name="rule" value="yes" required>はい</label>
+            <label><input type="radio" name="rule" value="no" required>いいえ</label>
+          </div>
+        </div>
+        <label>感情
+          <select name="emotion">
+            <option>落ち着き</option><option>焦り</option><option>イライラ</option><option>欲張り</option>
+          </select>
+        </label>
+        <label>手法
+          <select name="method" required>
+            <option value="">選択してください</option><option>デイトレ</option><option>スキャル</option>
+          </select>
+        </label>
+      </div>
+      <div id="unitsWarn" class="warn hidden">⚠ 授業料モード中です（通貨数が1000を超えています）</div>
+      <div class="actions">
+        <button type="submit" class="primary" id="btnSave">記録する</button>
+        <button type="button" id="btnCancel" class="hidden">編集をやめる</button>
+        <span class="preview" id="preview"></span>
+      </div>
+    </form>
+    <datalist id="pairs">
+      <option>USD/JPY</option><option>EUR/JPY</option><option>GBP/JPY</option><option>AUD/JPY</option>
+      <option>EUR/USD</option><option>GBP/USD</option><option>AUD/USD</option><option>XAU/USD</option>
+    </datalist>
+  </section>
+
+  <!-- 集計 -->
+  <section class="card">
+    <h2>成績</h2>
+    <div class="stats" id="stats"></div>
+  </section>
+
+  <section class="card">
+    <h2>累計損益</h2>
+    <canvas id="chart"></canvas>
+    <div class="empty hidden" id="chartEmpty">決済済みのトレードがまだありません</div>
+  </section>
+
+  <section class="card">
+    <h2>手法ごとの成績</h2>
+    <div class="tablewrap"><table id="methodTable"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>感情ごとの勝率</h2>
+    <div class="tablewrap"><table id="emoTable"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>トレード一覧</h2>
+    <div class="tablewrap"><table id="list"></table></div>
+  </section>
+</main>
+
+<script>
+const KEY = 'fxJournal.v1';
+const EMOTIONS = ['落ち着き','焦り','イライラ','欲張り'];
+const METHODS = ['デイトレ','スキャル'];
+const FIELDS = ['id','datetime','pair','side','units','entry','sl','tp','exit','jpyRate','reason','rule','emotion','method'];
+const CSV_HEAD = ['ID','日時','通貨ペア','売買','通貨数','エントリー価格','損切り価格','利確価格','決済価格','円換算レート','エントリー理由','ルール遵守','感情','手法','損益(円)','pips'];
+const UNITS_WARN = 1000;
+
+let trades = load();
+let editingId = null;
+
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || []; }catch{ return []; } }
+function save(){ localStorage.setItem(KEY, JSON.stringify(trades)); }
+
+/* ---------- 計算 ---------- */
+const num = v => (v === '' || v == null || isNaN(+v)) ? null : +v;
+const quoteIsJPY = pair => /JPY$/i.test((pair||'').replace(/[^A-Z]/gi,''));
+const pipSize = pair => quoteIsJPY(pair) ? 0.01 : 0.0001;
+
+function calc(t){
+  const entry = num(t.entry), exit = num(t.exit), units = num(t.units);
+  if (entry == null || exit == null || units == null) return {pnl:null, pips:null};
+  const diff = (exit - entry) * (t.side === 'sell' ? -1 : 1);
+  const pips = diff / pipSize(t.pair);
+  let pnl = diff * units;
+  if (!quoteIsJPY(t.pair)) {
+    const r = num(t.jpyRate);
+    pnl = r == null ? null : pnl * r;
+  }
+  return {pnl: pnl == null ? null : Math.round(pnl), pips: Math.round(pips * 10) / 10};
+}
+
+function normPair(p){
+  const s = (p||'').toUpperCase().replace(/[^A-Z]/g,'');
+  return s.length === 6 ? s.slice(0,3) + '/' + s.slice(3) : (p||'').toUpperCase().trim();
+}
+
+const yen = v => v == null ? '—' : (v > 0 ? '+' : '') + v.toLocaleString('ja-JP') + '円';
+const cls = v => v > 0 ? 'pos' : v < 0 ? 'neg' : '';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+function nowLocal(){ const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,16); }
+
+/* ---------- フォーム ---------- */
+const form = document.getElementById('form');
+const rateWrap = document.getElementById('rateWrap');
+
+function readForm(){
+  const fd = new FormData(form), t = {};
+  for (const f of FIELDS) if (f !== 'id') t[f] = (fd.get(f) ?? '').toString().trim();
+  t.pair = normPair(t.pair);
+  return t;
+}
+function updateFormUI(){
+  const t = readForm();
+  rateWrap.classList.toggle('hidden', !t.pair || quoteIsJPY(t.pair));
+  document.getElementById('unitsWarn').classList.toggle('hidden', !(num(t.units) > UNITS_WARN));
+  const r = calc(t);
+  const p = document.getElementById('preview');
+  if (r.pips == null) { p.textContent = ''; return; }
+  p.innerHTML = `損益 <b class="${cls(r.pnl)}">${r.pnl == null ? '円換算レートを入力すると計算' : yen(r.pnl)}</b> ／ <b class="${cls(r.pips)}">${r.pips > 0 ? '+' : ''}${r.pips} pips</b>`;
+}
+form.addEventListener('input', updateFormUI);
+
+function resetForm(){
+  form.reset();
+  form.datetime.value = nowLocal();
+  editingId = null;
+  document.getElementById('formTitle').textContent = 'トレードを記録';
+  document.getElementById('btnSave').textContent = '記録する';
+  document.getElementById('btnCancel').classList.add('hidden');
+  updateFormUI();
+}
+
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  const t = readForm();
+  if (editingId) {
+    const i = trades.findIndex(x => x.id === editingId);
+    if (i >= 0) trades[i] = {...t, id: editingId};
+  } else {
+    trades.push({...t, id: Date.now().toString(36) + Math.random().toString(36).slice(2,6)});
+  }
+  save(); resetForm(); render();
+});
+document.getElementById('btnCancel').onclick = resetForm;
+
+function startEdit(id){
+  const t = trades.find(x => x.id === id); if (!t) return;
+  for (const f of FIELDS) {
+    if (f === 'id' || f === 'rule') continue;
+    if (form[f]) form[f].value = t[f] ?? '';
+  }
+  form.querySelectorAll('input[name=rule]').forEach(el => el.checked = el.value === t.rule);
+  editingId = id;
+  document.getElementById('formTitle').textContent = 'トレードを編集';
+  document.getElementById('btnSave').textContent = '更新する';
+  document.getElementById('btnCancel').classList.remove('hidden');
+  updateFormUI();
+  form.scrollIntoView({behavior:'smooth'});
+}
+function remove(id){
+  if (!confirm('このトレードを削除しますか？')) return;
+  trades = trades.filter(x => x.id !== id);
+  if (editingId === id) resetForm();
+  save(); render();
+}
+
+/* ---------- 描画 ---------- */
+function render(){
+  const sorted = [...trades].sort((a,b) => (a.datetime||'').localeCompare(b.datetime||''));
+  const rows = sorted.map(t => ({...t, ...calc(t)}));
+  const closed = rows.filter(r => r.pnl != null);
+  const wins = closed.filter(r => r.pnl > 0), losses = closed.filter(r => r.pnl < 0);
+  const sumW = wins.reduce((s,r) => s + r.pnl, 0), sumL = Math.abs(losses.reduce((s,r) => s + r.pnl, 0));
+  const avgW = wins.length ? Math.round(sumW / wins.length) : null;
+  const avgL = losses.length ? Math.round(sumL / losses.length) : null;
+  const ratio = avgW != null && avgL ? (avgW / avgL).toFixed(2) : '—';
+  const total = closed.reduce((s,r) => s + r.pnl, 0);
+  const totalPips = Math.round(closed.reduce((s,r) => s + r.pips, 0) * 10) / 10;
+  const violations = rows.filter(r => r.rule === 'no').length;
+  const winRate = closed.length ? (wins.length / closed.length * 100).toFixed(1) + '%' : '—';
+
+  // 今日の負け数
+  const today = todayStr();
+  const todayLoss = closed.filter(r => (r.datetime||'').slice(0,10) === today && r.pnl < 0).length;
+  document.getElementById('todayLoss').textContent = todayLoss;
+  document.getElementById('todayLoss').className = todayLoss ? 'neg' : '';
+  document.getElementById('stopBanner').style.display = todayLoss >= 2 ? 'block' : 'none';
+
+  const stat = (k, v, c='') => `<div class="stat"><div class="k">${k}</div><div class="v ${c}">${v}</div></div>`;
+  document.getElementById('stats').innerHTML =
+    stat('累計損益', yen(total), cls(total)) +
+    stat('獲得pips合計', (totalPips > 0 ? '+' : '') + totalPips, cls(totalPips)) +
+    stat('勝率', winRate) +
+    stat('勝ち / 負け', `${wins.length} / ${losses.length}`) +
+    stat('平均利益', yen(avgW), 'pos') +
+    stat('平均損失', avgL == null ? '—' : '-' + avgL.toLocaleString('ja-JP') + '円', 'neg') +
+    stat('損益比', ratio) +
+    stat('ルール違反回数', violations + '回', violations ? 'neg' : '') +
+    stat('未決済 / 計算不可', rows.length - closed.length + '件');
+
+  // 手法別・感情別
+  document.getElementById('methodTable').innerHTML = groupTable(closed, '手法', 'method', METHODS);
+  document.getElementById('emoTable').innerHTML = groupTable(closed, '感情', 'emotion', EMOTIONS);
+
+  // 一覧（新しい順）
+  const list = document.getElementById('list');
+  if (!rows.length) { list.innerHTML = '<tr><td class="empty">まだ記録がありません</td></tr>'; }
+  else {
+    let h = '<tr><th>日時</th><th>ペア</th><th>売買</th><th class="num">通貨数</th><th class="num">エントリー</th><th class="num">損切り</th><th class="num">利確</th><th class="num">決済</th><th class="num">損益</th><th class="num">pips</th><th>ルール</th><th>手法</th><th>感情</th><th>理由</th><th></th></tr>';
+    for (const r of [...rows].reverse()) {
+      h += `<tr>
+        <td>${esc((r.datetime||'').replace('T',' '))}</td><td>${esc(r.pair)}</td>
+        <td>${r.side === 'sell' ? '売り' : '買い'}</td>
+        <td class="num">${esc(r.units)}</td><td class="num">${esc(r.entry)}</td><td class="num">${esc(r.sl)}</td><td class="num">${esc(r.tp)}</td><td class="num">${esc(r.exit) || '未決済'}</td>
+        <td class="num ${cls(r.pnl)}">${yen(r.pnl)}</td>
+        <td class="num ${cls(r.pips)}">${r.pips == null ? '—' : (r.pips > 0 ? '+' : '') + r.pips}</td>
+        <td><span class="tag ${r.rule === 'no' ? 'ng' : ''}">${r.rule === 'no' ? '違反' : '遵守'}</span></td>
+        <td>${esc(r.method) || '—'}</td><td>${esc(r.emotion)}</td><td class="reason">${esc(r.reason)}</td>
+        <td><button data-edit="${r.id}">編集</button> <button class="danger" data-del="${r.id}">削除</button></td></tr>`;
+    }
+    list.innerHTML = h;
+  }
+
+  drawChart(closed);
+}
+
+// グループ別の成績表（手法・感情で共用）。未設定の記録があれば「未設定」行も出す
+function groupTable(closed, label, key, keys){
+  const all = [...keys];
+  if (closed.some(r => !keys.includes(r[key]))) all.push('');
+  let h = `<tr><th>${label}</th><th class="num">回数</th><th class="num">勝ち</th><th class="num">負け</th><th class="num">勝率</th><th class="num">平均利益</th><th class="num">平均損失</th><th class="num">損益比</th><th class="num">損益合計</th></tr>`;
+  for (const k of all) {
+    const g = closed.filter(r => k ? r[key] === k : !keys.includes(r[key]));
+    const W = g.filter(r => r.pnl > 0), L = g.filter(r => r.pnl < 0);
+    const aw = W.length ? Math.round(W.reduce((a,r) => a + r.pnl, 0) / W.length) : null;
+    const al = L.length ? Math.round(Math.abs(L.reduce((a,r) => a + r.pnl, 0)) / L.length) : null;
+    const s = g.reduce((a,r) => a + r.pnl, 0);
+    h += `<tr><td>${k || '未設定'}</td><td class="num">${g.length}</td><td class="num">${W.length}</td><td class="num">${L.length}</td>
+      <td class="num">${g.length ? (W.length/g.length*100).toFixed(1)+'%' : '—'}</td>
+      <td class="num pos">${yen(aw)}</td><td class="num neg">${al == null ? '—' : '-' + al.toLocaleString('ja-JP') + '円'}</td>
+      <td class="num">${aw != null && al ? (aw/al).toFixed(2) : '—'}</td>
+      <td class="num ${cls(s)}">${g.length ? yen(s) : '—'}</td></tr>`;
+  }
+  return h;
+}
+
+document.getElementById('list').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.edit) startEdit(b.dataset.edit);
+  if (b.dataset.del) remove(b.dataset.del);
+});
+
+/* ---------- 累計損益グラフ（canvas） ---------- */
+function drawChart(closed){
+  const cv = document.getElementById('chart');
+  const empty = document.getElementById('chartEmpty');
+  cv.classList.toggle('hidden', !closed.length);
+  empty.classList.toggle('hidden', !!closed.length);
+  if (!closed.length) return;
+
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const c = cv.getContext('2d'); c.scale(dpr, dpr); c.clearRect(0,0,W,H);
+
+  let acc = 0; const pts = [0, ...closed.map(r => acc += r.pnl)];
+  const min = Math.min(0, ...pts), max = Math.max(0, ...pts), span = (max - min) || 1;
+  const pad = {l:70, r:16, t:12, b:24};
+  const x = i => pad.l + (W - pad.l - pad.r) * (pts.length === 1 ? 0 : i / (pts.length - 1));
+  const y = v => pad.t + (H - pad.t - pad.b) * (1 - (v - min) / span);
+
+  // 目盛り
+  c.font = '11px system-ui'; c.fillStyle = '#6b7280'; c.textAlign = 'right'; c.textBaseline = 'middle';
+  c.strokeStyle = '#eceef2'; c.lineWidth = 1;
+  for (let k = 0; k <= 4; k++) {
+    const v = min + span * k / 4, yy = y(v);
+    c.beginPath(); c.moveTo(pad.l, yy); c.lineTo(W - pad.r, yy); c.stroke();
+    c.fillText(Math.round(v).toLocaleString('ja-JP'), pad.l - 6, yy);
+  }
+  // 0ライン
+  c.strokeStyle = '#9aa1ad'; c.beginPath(); c.moveTo(pad.l, y(0)); c.lineTo(W - pad.r, y(0)); c.stroke();
+  // 線
+  const last = pts[pts.length - 1];
+  c.strokeStyle = last >= 0 ? '#0f9d58' : '#d93025'; c.lineWidth = 2; c.beginPath();
+  pts.forEach((v,i) => i ? c.lineTo(x(i), y(v)) : c.moveTo(x(i), y(v))); c.stroke();
+  // 点
+  c.fillStyle = c.strokeStyle;
+  pts.forEach((v,i) => { if (i) { c.beginPath(); c.arc(x(i), y(v), 2.5, 0, Math.PI*2); c.fill(); } });
+  // X軸ラベル
+  c.fillStyle = '#6b7280'; c.textAlign = 'center'; c.textBaseline = 'top';
+  c.fillText('1', x(1), H - pad.b + 6);
+  if (pts.length > 2) c.fillText(String(pts.length - 1), x(pts.length - 1), H - pad.b + 6);
+  c.textAlign = 'left'; c.fillText('（トレード回数）', pad.l, H - pad.b + 6);
+}
+window.addEventListener('resize', () => render());
+
+/* ---------- CSV ---------- */
+function csvCell(v){ const s = String(v ?? ''); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; }
+
+document.getElementById('btnExport').onclick = () => {
+  const lines = [CSV_HEAD.join(',')];
+  for (const t of [...trades].sort((a,b) => (a.datetime||'').localeCompare(b.datetime||''))) {
+    const r = calc(t);
+    const vals = FIELDS.map(f => f === 'side' ? (t.side === 'sell' ? '売り' : '買い') : f === 'rule' ? (t.rule === 'no' ? 'いいえ' : 'はい') : t[f]);
+    lines.push([...vals, r.pnl ?? '', r.pips ?? ''].map(csvCell).join(','));
+  }
+  const blob = new Blob(['﻿' + lines.join('\r\n')], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `fx-trades-${todayStr()}.csv`;
+  a.click(); URL.revokeObjectURL(a.href);
+};
+
+function parseCSV(text){
+  text = text.replace(/^﻿/, '');
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) {
+      if (ch === '"') { if (text[i+1] === '"') { cell += '"'; i++; } else q = false; }
+      else cell += ch;
+    } else if (ch === '"') q = true;
+    else if (ch === ',') { row.push(cell); cell = ''; }
+    else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && text[i+1] === '\n') i++;
+      row.push(cell); rows.push(row); row = []; cell = '';
+    } else cell += ch;
+  }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(c => c.trim() !== ''));
+}
+
+document.getElementById('btnImport').onclick = () => document.getElementById('fileImport').click();
+document.getElementById('fileImport').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  const rows = parseCSV(await file.text());
+  if (rows.length < 2) { alert('データが見つかりませんでした'); return; }
+  // 見出し名で列を探す（列の並びが違う・手法列がない古いCSVでも読める）
+  const head = rows[0].map(h => h.trim());
+  const col = FIELDS.map((f,i) => head.indexOf(CSV_HEAD[i]));
+  if (col[FIELDS.indexOf('entry')] < 0 || col[FIELDS.indexOf('pair')] < 0) {
+    alert('このアプリでエクスポートしたCSVではないようです（見出し行が一致しません）'); return;
+  }
+  const ids = new Set(trades.map(t => t.id));
+  let added = 0, skipped = 0;
+  for (const r of rows.slice(1)) {
+    const t = {};
+    FIELDS.forEach((f,i) => t[f] = col[i] >= 0 ? (r[col[i]] ?? '').trim() : '');
+    t.side = /売|sell/i.test(t.side) ? 'sell' : 'buy';
+    t.rule = /いいえ|no|違反/i.test(t.rule) ? 'no' : /はい|yes|遵守/i.test(t.rule) ? 'yes' : '';
+    t.method = /スキャ|scalp/i.test(t.method) ? 'スキャル' : /デイ|day/i.test(t.method) ? 'デイトレ' : '';
+    t.pair = normPair(t.pair);
+    t.datetime = t.datetime.replace(' ', 'T').replace(/\//g,'-').slice(0,16);
+    if (!t.id) t.id = Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+    if (ids.has(t.id)) { skipped++; continue; }
+    ids.add(t.id); trades.push(t); added++;
+  }
+  save(); render();
+  alert(`${added}件を追加しました` + (skipped ? `（同じIDの${skipped}件はスキップ）` : ''));
+};
+
+resetForm();
+render();
+</script>
+</body>
+</html>

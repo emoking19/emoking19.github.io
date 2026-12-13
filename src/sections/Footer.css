@@ -1,0 +1,8 @@
+.footer {
+  background: var(--night);
+  color: #8b93a9;
+  text-align: center;
+  padding: 30px 16px calc(30px + env(safe-area-inset-bottom));
+  font-size: 12px;
+  letter-spacing: 0.3em;
+}

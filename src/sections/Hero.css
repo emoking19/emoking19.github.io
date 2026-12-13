@@ -1,0 +1,53 @@
+/* ===== ヒーロー：余白と文字だけ ===== */
+.hero {
+  align-items: center;
+  text-align: center;
+}
+
+.hero__side {
+  position: absolute;
+  top: 50%;
+  writing-mode: vertical-rl;
+  letter-spacing: 0.55em;
+}
+/* 上下中央は translate で（表示演出の transform と分けるため） */
+.hero__side--r { right: 5vw; translate: 0 -50%; font-size: 14px; }
+.hero__side--l { left: 5vw; translate: 0 -50%; font-size: 12px; }
+.hero__side--r.on { opacity: 0.85; }
+.hero__side--l.on { opacity: 0.55; }
+
+.hero__brand { font-size: 13px; letter-spacing: 0.6em; }
+
+.hero__title {
+  margin-top: 30px;
+  font-size: clamp(64px, 17vw, 200px);
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  line-height: 1.15;
+  /* 字間の分だけ右にずれるので、見た目の中心をそろえる */
+  margin-right: -0.14em;
+}
+
+.hero .rule { margin: 44px auto; }
+
+.hero__copy {
+  font-size: clamp(16px, 2.6vw, 21px);
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  margin-right: -0.3em;
+}
+
+.hero__sub {
+  margin-top: 20px;
+  font-size: 13.5px;
+  letter-spacing: 0.22em;
+  opacity: 0.85;
+}
+
+.hero .seal { margin-top: 52px; }
+
+@media (max-width: 640px) {
+  .hero__side--l { display: none; }
+  .hero__side--r { right: 4vw; font-size: 12px; }
+  .hero__sub { padding-inline: 8vw; }
+}
